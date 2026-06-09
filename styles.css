@@ -5,11 +5,11 @@
   --text: #17202a;
   --muted: #687483;
   --line: #dfe6ee;
-  --primary: #0f766e;
-  --primary-dark: #115e59;
-  --primary-soft: #d9f5ef;
-  --accent: #f59e0b;
-  --accent-soft: #fff3d6;
+  --primary: #ff893b;
+  --primary-dark: #c95f1f;
+  --primary-soft: #fff0e7;
+  --accent: #4f64ff;
+  --accent-soft: #edf0ff;
   --danger: #dc2626;
   --success: #15803d;
   --shadow: 0 18px 44px rgba(26, 38, 54, 0.12);
@@ -30,6 +30,22 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+}
+
+body[data-track="creator"] {
+  --primary: #ff893b;
+  --primary-dark: #c95f1f;
+  --primary-soft: #fff0e7;
+  --accent: #4f64ff;
+  --accent-soft: #edf0ff;
+}
+
+body[data-track="partner"] {
+  --primary: #4f64ff;
+  --primary-dark: #3044db;
+  --primary-soft: #edf0ff;
+  --accent: #ff893b;
+  --accent-soft: #fff0e7;
 }
 
 button,
@@ -451,7 +467,11 @@ h3 {
 .ai-panel {
   padding: 18px;
   background:
-    linear-gradient(135deg, rgba(15, 118, 110, 0.1), rgba(245, 158, 11, 0.08)),
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--primary), transparent 88%),
+      color-mix(in srgb, var(--accent), transparent 90%)
+    ),
     #fff;
 }
 

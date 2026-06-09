@@ -414,6 +414,8 @@ function render() {
 }
 
 function renderShell() {
+  document.body.dataset.track = state.track;
+
   document.querySelectorAll(".track-button").forEach((button) => {
     const isActive = button.dataset.track === state.track;
     button.classList.toggle("is-active", isActive);
