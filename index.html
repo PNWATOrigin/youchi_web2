@@ -3,67 +3,66 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YOUCHI</title>
     <meta
       name="description"
-      content="크리에이터와 파트너가 채널 가치, 광고 매칭, 투자 검토, 채널 매매를 관리하는 YOUCHI 웹 데모"
+      content="YOUCHI 크리에이터와 파트너를 위한 채널 광고, 투자, 매매 데모 웹 서비스"
     />
-    <meta name="theme-color" content="#5966ff" />
-    <link rel="icon" href="data:," />
+    <title>YOUCHI | 크리에이터·파트너 플랫폼</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="app" data-track="creator">
-      <aside class="sidebar">
-        <a class="logo" href="#/creator/home" aria-label="YOUCHI 홈">YOUCHI</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="주요 메뉴">
+        <a class="brand" href="#/creator/home" aria-label="YOUCHI 홈">
+          <span class="brand-mark">Y</span>
+          <span>
+            <strong>YOUCHI</strong>
+            <small>채널 비즈니스 플랫폼</small>
+          </span>
+        </a>
 
-        <div class="track-switch" aria-label="사용자 유형">
-          <button class="active" type="button" data-track-switch="creator">크리에이터</button>
-          <button type="button" data-track-switch="partner">파트너</button>
+        <div class="track-switch" role="tablist" aria-label="사용자 유형">
+          <button class="track-button is-active" data-track="creator" type="button">크리에이터</button>
+          <button class="track-button" data-track="partner" type="button">파트너</button>
         </div>
 
-        <nav class="side-nav" id="sideNav" aria-label="주요 메뉴"></nav>
+        <nav id="sideNav" class="side-nav"></nav>
 
-        <div class="account-card">
-          <div class="avatar">Y</div>
-          <div>
-            <strong id="accountName">글로우 루틴</strong>
-            <span id="accountRole">크리에이터 계정</span>
-          </div>
-        </div>
+        <section class="account-card" aria-label="계정 요약">
+          <span class="eyebrow">데모 계정</span>
+          <strong id="accountTitle">Glow Routine</strong>
+          <p id="accountDescription">광고 제안과 채널 가치 변화를 확인하세요.</p>
+        </section>
       </aside>
 
-      <div class="main">
+      <main class="main">
         <header class="topbar">
-          <button class="icon-button mobile-menu" type="button" data-mobile-menu aria-label="메뉴 열기">
-            ☰
-          </button>
           <div>
-            <p class="eyebrow" id="pageEyebrow">Creator Workspace</p>
+            <p id="breadcrumb" class="breadcrumb">크리에이터 / 홈</p>
             <h1 id="pageTitle">홈</h1>
           </div>
           <div class="top-actions">
-            <button class="ghost-button" type="button" data-open-search>채널 검색</button>
-            <button class="primary-button" type="button" data-open-action>새 작업</button>
+            <label class="search-box" for="globalSearch">
+              <span>검색</span>
+              <input id="globalSearch" type="search" placeholder="채널, 브랜드, 카테고리 검색" />
+            </label>
+            <button id="primaryAction" class="primary-button" type="button">새 제안 검토</button>
           </div>
         </header>
 
-        <main class="content" id="appContent" tabindex="-1"></main>
-      </div>
+        <section id="content" class="content" aria-live="polite"></section>
+      </main>
     </div>
 
-    <dialog class="modal" id="detailModal">
-      <div class="modal-head">
-        <div>
-          <p class="eyebrow" id="modalEyebrow">상세 정보</p>
-          <h2 id="modalTitle">상세</h2>
-        </div>
-        <button class="icon-button" type="button" data-close-modal aria-label="닫기">×</button>
-      </div>
-      <div id="modalBody"></div>
-    </dialog>
+    <div id="detailModal" class="modal-backdrop" hidden>
+      <section class="modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+        <button id="modalClose" class="icon-button modal-close" type="button" aria-label="닫기">×</button>
+        <div id="modalBody"></div>
+      </section>
+    </div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <script src="./script.js"></script>
   </body>

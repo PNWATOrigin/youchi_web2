@@ -1,905 +1,994 @@
-const state = {
-  track: localStorage.getItem("youchi-web2-track") || "creator",
-  page: "home",
-  status: "전체",
-  saved: JSON.parse(localStorage.getItem("youchi-web2-saved") || "[]"),
-};
+const STORAGE_KEY = "youchi-web2-state";
 
-const navs = {
+const navItems = {
   creator: [
-    ["home", "홈", "⌂"],
-    ["channel", "내 채널", "◉"],
-    ["value", "가치 분석", "◆"],
-    ["offers", "제안함", "✉"],
-    ["market", "마켓 등록", "＋"],
-    ["my", "MY", "●"],
+    ["home", "홈", "요약"],
+    ["channel", "내 채널", "분석"],
+    ["value", "가치 분석", "가치"],
+    ["offers", "제안함", "광고"],
+    ["market", "마켓 등록", "매매"],
+    ["my", "MY", "설정"],
   ],
   partner: [
-    ["home", "홈", "⌂"],
-    ["ad", "광고 매칭", "◎"],
-    ["investment", "투자 검토", "△"],
-    ["trade", "채널 매매", "◇"],
-    ["saved", "관심 채널", "☆"],
-    ["my", "MY", "●"],
+    ["home", "홈", "요약"],
+    ["ai", "인공지능 검색", "핵심"],
+    ["ads", "광고 매칭", "광고"],
+    ["investment", "투자 검토", "투자"],
+    ["trade", "채널 매매", "매매"],
+    ["saved", "관심 채널", "저장"],
+    ["my", "MY", "설정"],
   ],
 };
 
-const creatorProfile = {
-  name: "글로우 루틴",
-  category: "뷰티",
-  tier: "미드",
-  civ: 87.4,
-  subscribers: 284000,
-  monthlyViews: 990522,
-  fandom: 82,
-  adFit: 90,
-  growth: 93,
-  stability: 88,
-  revenue: 18400000,
-};
+const categories = ["전체", "뷰티", "게임", "IT", "여행", "먹방", "경제"];
+const formats = ["전체", "롱폼", "숏폼", "롱폼+숏폼"];
+const statuses = ["전체", "진행중", "협의중", "완료"];
 
-const offers = [
-  { id: "of-1", brand: "글로우랩", title: "저자극 스킨케어 세트 리뷰", fee: 3200000, status: "협의중", due: "2026.06.18" },
-  { id: "of-2", brand: "퓨어보틀", title: "텀블러 데일리 루틴 숏폼", fee: 2400000, status: "진행중", due: "2026.06.21" },
-  { id: "of-3", brand: "더마노트", title: "7일 장벽 크림 테스트", fee: 4800000, status: "완료", due: "2026.06.04" },
-  { id: "of-4", brand: "코지웨어", title: "출근 전 10분 준비 루틴", fee: 2100000, status: "대기", due: "2026.06.27" },
-];
+const state = {
+  track: "creator",
+  page: "home",
+  homeStatus: "전체",
+  saved: new Set(),
+  promptHistory: [],
+  lastAiQuery: "",
+  lastAiResult: null,
+};
 
 const channels = [
   {
-    id: "ch-beauty-01",
+    id: "c01",
     name: "하루스킨연구소",
-    owner: "한유나",
     category: "뷰티",
-    tier: "미드",
-    type: "개인 채널",
-    format: "롱폼+숏폼",
-    subscribers: 284000,
-    avgViews: 110058,
-    monthlyViews: 990522,
-    civ: 87,
-    adFit: 92,
-    fandom: 82,
-    growth: 93,
-    growthLevel: "높음",
-    stability: 88,
-    viewGrowth: 86,
-    risk: "낮음",
-    feeMin: 5200000,
-    feeMax: 11800000,
-    expectedRevenue: 190000000,
-    saleMin: 470000000,
-    saleMax: 610000000,
-    status: "협의중",
-    desc: "스킨케어 비교 리뷰와 루틴형 콘텐츠에 강한 채널입니다.",
-  },
-  {
-    id: "ch-it-01",
-    name: "개발자의 책상",
-    owner: "이도윤",
-    category: "IT",
-    tier: "마이크로",
-    type: "개인 채널",
-    format: "롱폼+숏폼",
-    subscribers: 67000,
-    avgViews: 38510,
-    monthlyViews: 346590,
-    civ: 77,
-    adFit: 78,
-    fandom: 69,
-    growth: 96,
-    growthLevel: "높음",
-    stability: 76,
-    viewGrowth: 95,
-    risk: "중간",
-    feeMin: 1600000,
-    feeMax: 4100000,
-    expectedRevenue: 72000000,
-    saleMin: 130000000,
-    saleMax: 200000000,
-    status: "진행중",
-    desc: "생산성 도구, AI 도구, 업무 자동화 콘텐츠에 적합합니다.",
-  },
-  {
-    id: "ch-travel-01",
-    name: "여행메이트",
-    owner: "박소민",
-    category: "여행",
-    tier: "미드",
-    type: "운영 대행 가능",
-    format: "롱폼",
-    subscribers: 342000,
-    avgViews: 121241,
-    monthlyViews: 1091169,
-    civ: 81,
-    adFit: 84,
-    fandom: 78,
-    growth: 82,
-    growthLevel: "중간",
-    stability: 91,
-    viewGrowth: 81,
-    risk: "낮음",
-    feeMin: 6500000,
-    feeMax: 13500000,
-    expectedRevenue: 230000000,
-    saleMin: 560000000,
-    saleMax: 780000000,
-    status: "완료",
-    desc: "지역 관광, 숙박, 이동 서비스 협업 전환율이 높은 채널입니다.",
-  },
-  {
-    id: "ch-finance-01",
-    name: "경제한잔",
-    owner: "정민재",
-    category: "경제",
-    tier: "매크로",
-    type: "브랜드 채널",
-    format: "롱폼",
-    subscribers: 925000,
-    avgViews: 161039,
-    monthlyViews: 1449351,
-    civ: 86,
-    adFit: 88,
-    fandom: 85,
-    growth: 88,
-    growthLevel: "중간",
-    stability: 82,
-    viewGrowth: 79,
-    risk: "중간",
-    feeMin: 18500000,
-    feeMax: 42000000,
-    expectedRevenue: 580000000,
-    saleMin: 1620000000,
-    saleMax: 2100000000,
-    status: "진행중",
-    desc: "금융, 자산관리, 생활경제 브랜드에 적합한 교육형 채널입니다.",
-  },
-  {
-    id: "ch-food-01",
-    name: "한입로드",
-    owner: "문지호",
-    category: "먹방",
-    tier: "마이크로",
-    type: "개인 채널",
     format: "숏폼",
-    subscribers: 59000,
-    avgViews: 41220,
-    monthlyViews: 370980,
-    civ: 66,
-    adFit: 74,
-    fandom: 64,
-    growth: 98,
-    growthLevel: "높음",
-    stability: 73,
-    viewGrowth: 89,
-    risk: "중간",
-    feeMin: 1300000,
-    feeMax: 3300000,
-    expectedRevenue: 64000000,
-    saleMin: 110000000,
-    saleMax: 180000000,
-    status: "협의중",
-    desc: "지역 맛집과 간편식 숏폼 반응이 빠르게 올라오는 채널입니다.",
+    subscribers: 482000,
+    avgViews: 138000,
+    fit: 94,
+    growth: 91,
+    fandom: 88,
+    stability: 86,
+    profit: 89,
+    adPrice: 22000000,
+    salePrice: 1180000000,
+    tags: ["스킨케어", "20대 여성", "신뢰형 리뷰"],
+    summary: "성분 설명과 사용 전후 비교 콘텐츠가 강해 기능성 화장품 캠페인에 적합합니다.",
   },
   {
-    id: "ch-game-01",
-    name: "게임전략실",
-    owner: "강준호",
-    category: "게임",
-    tier: "메가",
-    type: "브랜드 채널",
+    id: "c02",
+    name: "개발자의 책상",
+    category: "IT",
     format: "롱폼",
-    subscribers: 1280000,
-    avgViews: 290410,
-    monthlyViews: 2613690,
-    civ: 83,
-    adFit: 82,
+    subscribers: 318000,
+    avgViews: 92000,
+    fit: 88,
+    growth: 84,
+    fandom: 91,
+    stability: 90,
+    profit: 82,
+    adPrice: 18000000,
+    salePrice: 960000000,
+    tags: ["생산성", "개발 도구", "B2B"],
+    summary: "구독자의 구매 관여도가 높아 소프트웨어, 교육, 생산성 도구 협업에 강합니다.",
+  },
+  {
+    id: "c03",
+    name: "여행메이트",
+    category: "여행",
+    format: "롱폼+숏폼",
+    subscribers: 612000,
+    avgViews: 204000,
+    fit: 86,
+    growth: 79,
     fandom: 83,
-    growth: 83,
-    growthLevel: "안정",
-    stability: 89,
-    viewGrowth: 74,
-    risk: "낮음",
-    feeMin: 26000000,
-    feeMax: 59000000,
-    expectedRevenue: 810000000,
-    saleMin: 2300000000,
-    saleMax: 3100000000,
-    status: "완료",
-    desc: "신작 게임 리뷰와 종합 게임 예능 운영 경험이 많은 채널입니다.",
+    stability: 81,
+    profit: 85,
+    adPrice: 31000000,
+    salePrice: 1460000000,
+    tags: ["숙소", "항공", "지역 관광"],
+    summary: "지역 체류형 영상과 숏폼 전환 콘텐츠를 함께 운영해 여행 브랜드 노출에 유리합니다.",
+  },
+  {
+    id: "c04",
+    name: "경제한잔",
+    category: "경제",
+    format: "롱폼",
+    subscribers: 735000,
+    avgViews: 188000,
+    fit: 82,
+    growth: 87,
+    fandom: 92,
+    stability: 94,
+    profit: 91,
+    adPrice: 34000000,
+    salePrice: 2180000000,
+    tags: ["재테크", "금융", "고소득 시청자"],
+    summary: "장기 시청과 댓글 품질이 높아 금융, 투자 교육, 프리미엄 서비스 파트너십에 적합합니다.",
+  },
+  {
+    id: "c05",
+    name: "한입로드",
+    category: "먹방",
+    format: "숏폼",
+    subscribers: 405000,
+    avgViews: 156000,
+    fit: 84,
+    growth: 93,
+    fandom: 80,
+    stability: 78,
+    profit: 79,
+    adPrice: 17000000,
+    salePrice: 820000000,
+    tags: ["프랜차이즈", "신메뉴", "지역 맛집"],
+    summary: "짧은 전환형 영상 반응이 빠르며 식음료 출시 캠페인에 즉시 활용하기 좋습니다.",
+  },
+  {
+    id: "c06",
+    name: "게임전략실",
+    category: "게임",
+    format: "롱폼+숏폼",
+    subscribers: 558000,
+    avgViews: 173000,
+    fit: 90,
+    growth: 89,
+    fandom: 94,
+    stability: 84,
+    profit: 86,
+    adPrice: 28000000,
+    salePrice: 1320000000,
+    tags: ["모바일 게임", "공략", "라이브"],
+    summary: "팬덤 충성도와 반복 시청이 높아 게임 출시, 업데이트 캠페인에 강합니다.",
   },
 ];
 
-const partnerTasks = [
-  { type: "광고", title: "저자극 스킨케어 세트", channel: "하루스킨연구소", amount: 9200000, status: "협의중" },
-  { type: "투자", title: "AI 생산성 도구 채널 검토", channel: "개발자의 책상", amount: 130000000, status: "진행중" },
-  { type: "매매", title: "여행 채널 인수 실사", channel: "여행메이트", amount: 780000000, status: "완료" },
-  { type: "광고", title: "경제 앱 브랜디드 영상", channel: "경제한잔", amount: 32000000, status: "진행중" },
+const recentAds = [
+  { brand: "라보나 스킨", target: "하루스킨연구소", budget: "2,200만원", status: "진행중", date: "2026.06.08" },
+  { brand: "코드노트", target: "개발자의 책상", budget: "1,800만원", status: "협의중", date: "2026.06.07" },
+  { brand: "트래블핏", target: "여행메이트", budget: "3,100만원", status: "완료", date: "2026.06.05" },
 ];
 
-const app = document.querySelector(".app");
-const sideNav = document.querySelector("#sideNav");
-const content = document.querySelector("#appContent");
-const pageTitle = document.querySelector("#pageTitle");
-const pageEyebrow = document.querySelector("#pageEyebrow");
-const accountName = document.querySelector("#accountName");
-const accountRole = document.querySelector("#accountRole");
-const modal = document.querySelector("#detailModal");
-const toast = document.querySelector("#toast");
+const recentInvestments = [
+  { investor: "브릿지벤처스", target: "경제한잔", amount: "12억원", status: "진행중", date: "2026.06.08" },
+  { investor: "넥스트미디어", target: "게임전략실", amount: "8억원", status: "협의중", date: "2026.06.06" },
+  { investor: "콘텐츠그로스", target: "한입로드", amount: "5억원", status: "완료", date: "2026.06.03" },
+];
 
-function krw(value) {
-  if (value >= 100000000) return `${(value / 100000000).toFixed(1)}억`;
-  return `${Math.round(value / 10000).toLocaleString("ko-KR")}만원`;
-}
+const creatorOffers = [
+  { brand: "라보나 스킨", campaign: "장벽 크림 숏폼 3편", price: "2,200만원", status: "진행중" },
+  { brand: "아침연구소", campaign: "모닝 루틴 롱폼 협업", price: "1,600만원", status: "협의중" },
+  { brand: "클린뷰티랩", campaign: "신제품 리뷰 패키지", price: "1,200만원", status: "완료" },
+];
 
-function count(value) {
-  if (value >= 10000) return `${(value / 10000).toFixed(value >= 100000 ? 1 : 0)}만`;
-  return value.toLocaleString("ko-KR");
-}
+const promptSamples = [
+  "예산 3천만원으로 20대 여성 스킨케어 브랜드에 맞는 숏폼 크리에이터 찾아줘",
+  "성장성이 높고 팬덤 충성도가 좋은 IT 채널 투자 후보 비교해줘",
+  "매매 후보 중 안정성이 높은 경제 채널만 추려줘",
+  "게임 출시 캠페인에 맞는 롱폼과 숏폼 병행 채널 추천해줘",
+];
 
-function feeRange(item) {
-  return `${krw(item.feeMin)}~${krw(item.feeMax)}`;
-}
-
-function saleRange(item) {
-  return `${krw(item.saleMin)}~${krw(item.saleMax)}`;
-}
-
-function statusClass(status) {
-  if (status === "완료") return "status done";
-  if (status === "협의중" || status === "대기") return "status pending";
-  return "status";
-}
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("show");
-  window.clearTimeout(showToast.timer);
-  showToast.timer = window.setTimeout(() => toast.classList.remove("show"), 2200);
-}
-
-function routeTo(track, page) {
-  location.hash = `/${track}/${page}`;
-}
-
-function parseRoute() {
-  const [, track, page] = location.hash.match(/^#\/(creator|partner)\/([a-z-]+)$/) || [];
-  if (track && page) {
-    state.track = track;
-    state.page = page;
-  } else {
-    state.page = "home";
-    location.replace(`#/${state.track}/home`);
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+    if (Array.isArray(saved.saved)) state.saved = new Set(saved.saved);
+    if (Array.isArray(saved.promptHistory)) state.promptHistory = saved.promptHistory.slice(0, 5);
+  } catch {
+    state.saved = new Set();
+    state.promptHistory = [];
   }
 }
 
-function setTrack(track) {
-  state.track = track;
-  localStorage.setItem("youchi-web2-track", track);
-  routeTo(track, "home");
+function persistState() {
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify({
+      saved: Array.from(state.saved),
+      promptHistory: state.promptHistory,
+    }),
+  );
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat("ko-KR").format(value);
+}
+
+function formatMoney(value) {
+  if (value >= 100000000) return `${Math.round(value / 100000000)}억원`;
+  return `${Math.round(value / 10000).toLocaleString("ko-KR")}만원`;
+}
+
+function $(selector) {
+  return document.querySelector(selector);
+}
+
+function setHash(track, page) {
+  location.hash = `/${track}/${page}`;
+}
+
+function readHash() {
+  const [, track, page] = location.hash.replace("#", "").split("/");
+  state.track = track === "partner" ? "partner" : "creator";
+  const allowed = navItems[state.track].map(([id]) => id);
+  state.page = allowed.includes(page) ? page : "home";
+}
+
+function render() {
+  readHash();
+  renderShell();
+  renderPage();
 }
 
 function renderShell() {
-  app.dataset.track = state.track;
-  document.querySelectorAll("[data-track-switch]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.trackSwitch === state.track);
+  document.querySelectorAll(".track-button").forEach((button) => {
+    const isActive = button.dataset.track === state.track;
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-selected", String(isActive));
   });
 
-  sideNav.innerHTML = navs[state.track]
+  $("#sideNav").innerHTML = navItems[state.track]
     .map(
-      ([key, label, icon]) => `
-        <a class="${state.page === key ? "active" : ""}" href="#/${state.track}/${key}">
-          <span class="nav-icon">${icon}</span>
+      ([id, label]) => `
+        <button class="nav-link ${state.page === id ? "is-active" : ""}" data-page="${id}" type="button">
           <span>${label}</span>
-        </a>
+        </button>
       `,
     )
     .join("");
 
-  if (state.track === "creator") {
-    accountName.textContent = creatorProfile.name;
-    accountRole.textContent = "크리에이터 계정";
-    pageEyebrow.textContent = "Creator Workspace";
-  } else {
-    accountName.textContent = "파트너 컴퍼니";
-    accountRole.textContent = "파트너 계정";
-    pageEyebrow.textContent = "Partner Workspace";
-  }
+  const trackLabel = state.track === "partner" ? "파트너" : "크리에이터";
+  const current = navItems[state.track].find(([id]) => id === state.page);
+  $("#breadcrumb").textContent = `${trackLabel} / ${current?.[1] || "홈"}`;
+  $("#pageTitle").textContent = current?.[1] || "홈";
+  $("#accountTitle").textContent = state.track === "partner" ? "파트너 콘솔" : "Glow Routine";
+  $("#accountDescription").textContent =
+    state.track === "partner"
+      ? "광고, 투자, 채널 매매 후보를 한 화면에서 탐색하세요."
+      : "광고 제안과 채널 가치 변화를 확인하세요.";
+  $("#primaryAction").textContent = state.track === "partner" ? "인공지능 검색" : "새 제안 검토";
 }
 
-function pageHead(title, desc, toolbar = "") {
+function renderPage() {
+  const key = `${state.track}:${state.page}`;
+  const pages = {
+    "creator:home": creatorHomePage,
+    "creator:channel": creatorChannelPage,
+    "creator:value": creatorValuePage,
+    "creator:offers": creatorOffersPage,
+    "creator:market": creatorMarketPage,
+    "creator:my": myPage,
+    "partner:home": partnerHomePage,
+    "partner:ai": partnerAiPage,
+    "partner:ads": partnerAdsPage,
+    "partner:investment": partnerInvestmentPage,
+    "partner:trade": partnerTradePage,
+    "partner:saved": savedPage,
+    "partner:my": myPage,
+  };
+  $("#content").innerHTML = (pages[key] || creatorHomePage)();
+  bindPageEvents();
+}
+
+function creatorHomePage() {
   return `
-    <section class="page-head">
-      <div>
-        <h2>${title}</h2>
-        <p>${desc}</p>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">채널 현황</p>
+          <h2>이번 주 채널 비즈니스 요약</h2>
+          <p>광고 제안, 예상 가치, 콘텐츠 성과를 조회형으로 확인하는 크리에이터 화면입니다.</p>
+        </div>
+        <span class="badge primary">검토 가능 제안 2건</span>
       </div>
-      ${toolbar ? `<div class="toolbar">${toolbar}</div>` : ""}
+      <div class="grid four">
+        ${metricCard("구독자", "48.2만명", "전주 대비 4.8% 증가")}
+        ${metricCard("평균 조회수", "13.8만회", "최근 10개 영상 기준")}
+        ${metricCard("광고 적합도", "94점", "뷰티 캠페인 기준")}
+        ${metricCard("예상 채널 가치", "11.8억원", "거래 후보 산정 기준")}
+      </div>
+    </section>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>최근 광고 제안</h2>
+          <p>크리에이터가 받은 협업 제안을 상태별로 확인합니다.</p>
+        </div>
+      </div>
+      ${listMarkup(
+        creatorOffers,
+        (item) => `
+          <div>
+            <h3>${item.brand}</h3>
+            <p>${item.campaign}</p>
+          </div>
+          <strong>${item.price}</strong>
+          <span class="badge">${item.status}</span>
+          <button class="secondary-button" data-detail="offer:${item.brand}" type="button">상세</button>
+        `,
+      )}
     </section>
   `;
 }
 
-function kpi(label, value, hint) {
-  return `<article class="kpi-card"><span>${label}</span><strong>${value}</strong><em>${hint}</em></article>`;
-}
-
-function progress(label, value) {
+function creatorChannelPage() {
   return `
-    <div class="progress-row">
-      <div><span>${label}</span><strong>${value}</strong></div>
-      <span class="bar"><i style="--value:${value}%"></i></span>
-    </div>
-  `;
-}
-
-function metric(label, value) {
-  return `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`;
-}
-
-function creatorHome() {
-  pageTitle.textContent = "크리에이터 홈";
-  return `
-    <div class="page-stack">
-      ${pageHead("내 채널의 가치와 제안 현황", "채널 가치, 광고 제안, 성장 가이드를 한 화면에서 확인합니다.")}
-      <section class="kpi-grid">
-        ${kpi("채널 가치 지수", creatorProfile.civ, "상위 9% 수준")}
-        ${kpi("구독자", count(creatorProfile.subscribers), "최근 30일 +6,800")}
-        ${kpi("월 조회수", count(creatorProfile.monthlyViews), "전월 대비 +14.1%")}
-        ${kpi("예상 월 수익", krw(creatorProfile.revenue), "광고 제안 기준")}
-      </section>
-      <section class="grid-two">
-        <article class="panel">
-          <div class="panel-head"><h3>최근 광고 제안</h3><a class="ghost-button" href="#/creator/offers">전체 보기</a></div>
-          <div class="list">${offers.slice(0, 3).map(offerRow).join("")}</div>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><h3>성장 개선 가이드</h3><span class="status">AI 분석</span></div>
-          <div class="progress-list">
-            ${progress("콘텐츠 성장성", creatorProfile.growth)}
-            ${progress("조회수 안정성", creatorProfile.stability)}
-            ${progress("팬덤 충성도", creatorProfile.fandom)}
-            ${progress("브랜드 적합성", creatorProfile.adFit)}
-          </div>
-        </article>
-      </section>
-      <section class="grid-three">
-        <article class="panel"><h3>다음 콘텐츠 제안</h3><p>비교형 리뷰와 7일 사용 후기 포맷을 정규 시리즈로 운영하세요.</p></article>
-        <article class="panel"><h3>추천 업로드 시간</h3><p>수요일 20~22시, 일요일 19~21시에 초기 댓글 속도가 높습니다.</p></article>
-        <article class="panel"><h3>수익화 상태</h3><p>협의중 제안 1건, 진행중 제안 1건, 완료 제안 1건이 있습니다.</p></article>
-      </section>
-    </div>
-  `;
-}
-
-function creatorChannel() {
-  pageTitle.textContent = "내 채널";
-  return `
-    <div class="page-stack">
-      ${pageHead("채널 프로필", "등록된 채널 정보와 운영 지표를 확인합니다.")}
-      <section class="grid-two">
-        <article class="panel">
-          <div class="panel-head"><h3>${creatorProfile.name}</h3><span class="tag">${creatorProfile.category}</span></div>
-          <div class="metric-grid">
-            ${metric("채널 티어", creatorProfile.tier)}
-            ${metric("구독자", count(creatorProfile.subscribers))}
-            ${metric("월 조회수", count(creatorProfile.monthlyViews))}
-            ${metric("팬덤 점수", creatorProfile.fandom)}
-          </div>
-        </article>
-        <article class="panel">
-          <h3>채널 운영 체크리스트</h3>
-          <div class="list">
-            ${simpleRow("채널 인증", "완료", "done")}
-            ${simpleRow("광고 제안 수신", "활성", "")}
-            ${simpleRow("마켓 등록", "미등록", "pending")}
-          </div>
-        </article>
-      </section>
-    </div>
-  `;
-}
-
-function creatorValue() {
-  pageTitle.textContent = "가치 분석";
-  return `
-    <div class="page-stack">
-      ${pageHead("CIV 가치 분석", "조회수와 구독자 수만이 아니라 콘텐츠 품질, 성장성, 팬덤, 브랜드 적합성을 함께 봅니다.")}
-      <section class="grid-two">
-        <article class="panel">
-          <div class="panel-head"><h3>종합 점수</h3><strong class="status">${creatorProfile.civ}</strong></div>
-          <div class="progress-list">
-            ${progress("성장성", creatorProfile.growth)}
-            ${progress("안정성", creatorProfile.stability)}
-            ${progress("팬덤 충성도", creatorProfile.fandom)}
-            ${progress("브랜드 적합성", creatorProfile.adFit)}
-          </div>
-        </article>
-        <article class="panel">
-          <h3>개선 우선순위</h3>
-          <div class="list">
-            ${textRow("썸네일", "제품명보다 결과 중심 표현을 우선 배치하세요.")}
-            ${textRow("콘텐츠", "민감성 피부, 성분 비교, 블라인드 테스트를 시리즈화하세요.")}
-            ${textRow("업로드", "업로드 시간을 주 2회 고정해 초기 반응을 모으세요.")}
-          </div>
-        </article>
-      </section>
-    </div>
-  `;
-}
-
-function creatorOffers() {
-  pageTitle.textContent = "제안함";
-  const toolbar = `
-    <select id="offerStatus">
-      <option>전체</option><option>진행중</option><option>협의중</option><option>완료</option><option>대기</option>
-    </select>
-  `;
-  return `
-    <div class="page-stack">
-      ${pageHead("광고 제안 현황", "파트너가 보낸 제안과 진행 상태를 확인합니다.", toolbar)}
-      <section class="panel"><div class="list" id="offerList"></div></section>
-    </div>
-  `;
-}
-
-function creatorMarket() {
-  pageTitle.textContent = "마켓 등록";
-  return `
-    <div class="page-stack">
-      ${pageHead("채널 마켓 등록", "채널 판매 또는 투자 관심 등록을 위한 기본 정보를 관리합니다.")}
-      <section class="grid-two">
-        <form class="panel form-grid">
-          <label>희망 형태<select><option>투자 제안 받기</option><option>채널 매매 검토</option><option>광고 제안 확대</option></select></label>
-          <label>희망 금액<input value="5억원 이상" /></label>
-          <label>운영 조건<textarea>브랜드 안정성을 해치지 않는 범위에서 공동 운영 검토 가능</textarea></label>
-          <button class="primary-button" type="button" data-demo-action="market-save">등록 정보 저장</button>
-        </form>
-        <article class="panel">
-          <h3>파트너에게 보이는 주요 정보</h3>
-          <div class="metric-grid">
-            ${metric("CIV", creatorProfile.civ)}
-            ${metric("구독자", count(creatorProfile.subscribers))}
-            ${metric("팬덤 점수", creatorProfile.fandom)}
-            ${metric("브랜드 적합성", `${creatorProfile.adFit}%`)}
-          </div>
-        </article>
-      </section>
-    </div>
-  `;
-}
-
-function creatorMy() {
-  pageTitle.textContent = "MY";
-  return `
-    <div class="page-stack">
-      ${pageHead("계정 및 정산", "계정 정보, 결제 정보, 정산 예정 금액을 확인합니다.")}
-      <section class="grid-three">
-        <article class="panel"><h3>계정 정보</h3><p>글로우 루틴 · 크리에이터 계정</p></article>
-        <article class="panel"><h3>정산 예정</h3><p>${krw(8450000)} · 다음 정산일 2026.07.05</p></article>
-        <article class="panel"><h3>알림</h3><p>신규 광고 제안 2건, 마켓 관심 4건</p></article>
-      </section>
-    </div>
-  `;
-}
-
-function partnerHome() {
-  pageTitle.textContent = "파트너 홈";
-  const filtered = filteredPartnerTasks();
-  const toolbar = statusSelect("partnerStatus");
-  return `
-    <div class="page-stack">
-      ${pageHead("광고와 투자를 한 워크스페이스에서 관리", "파트너는 광고 매칭, 투자 검토, 채널 매매를 하나의 기준으로 조회합니다.", toolbar)}
-      <section class="kpi-grid">
-        ${kpi("진행 작업", filtered.length, `필터: ${state.status}`)}
-        ${kpi("평균 광고 적합도", "83%", "추천 후보 기준")}
-        ${kpi("평균 성장성", "90", "투자 후보 기준")}
-        ${kpi("관심 채널", state.saved.length, "로컬 저장")}
-      </section>
-      <section class="grid-two">
-        <article class="panel">
-          <div class="panel-head"><h3>최근 광고 매칭</h3><a class="ghost-button" href="#/partner/ad">광고 화면</a></div>
-          <div class="list">${filtered.filter((task) => task.type === "광고").map(taskRow).join("") || emptyMini("광고 매칭 작업이 없습니다.")}</div>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><h3>최근 투자 검토</h3><a class="ghost-button" href="#/partner/investment">투자 화면</a></div>
-          <div class="list">${filtered.filter((task) => task.type === "투자").map(taskRow).join("") || emptyMini("투자 검토 작업이 없습니다.")}</div>
-        </article>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h3>전체 진행 현황</h3><span class="status">${filtered.length}건</span></div>
-        <div class="table">
-          <div class="table-row table-head"><span>작업명</span><span>유형</span><span>채널</span><span>금액</span><span>상태</span></div>
-          ${filtered.map(taskTableRow).join("")}
-        </div>
-      </section>
-    </div>
-  `;
-}
-
-function partnerAd() {
-  pageTitle.textContent = "광고 매칭";
-  return `
-    <div class="page-stack">
-      ${pageHead("제품 조건 기반 유튜버 추천", "제품명, 예산, 카테고리, 플랫폼 유형을 입력해 적합한 채널을 조회합니다.")}
-      <section class="filter-layout">
-        <form class="panel form-grid filter-panel">
-          <label>제품명<input id="adProduct" value="저자극 스킨케어 세트" /></label>
-          <label>광고 예산 범위<input id="adBudget" type="range" min="100" max="7000" step="100" value="2800" /><input id="adBudgetText" value="2,800만원" /></label>
-          <label>원하는 유튜버 카테고리${categorySelect("adCategory", "뷰티")}</label>
-          <label>플랫폼 유형${formatSelect("adFormat", "롱폼+숏폼")}</label>
-          <button class="primary-button" type="button" data-run-search="ad">추천 조회</button>
-        </form>
-        <section class="panel">
-          <div class="result-head"><h3>추천 결과</h3><span class="status" id="resultCount"></span></div>
-          <div class="card-list" id="resultList"></div>
-        </section>
-      </section>
-    </div>
-  `;
-}
-
-function partnerInvestment() {
-  pageTitle.textContent = "투자 검토";
-  return `
-    <div class="page-stack">
-      ${pageHead("성장 가능성이 높은 채널 탐색", "섹터, 구독자 규모, 성장성, 플랫폼 유형을 기준으로 투자 검토 대상을 찾습니다.")}
-      <section class="filter-layout">
-        <form class="panel form-grid filter-panel">
-          <label>원하는 섹터${categorySelect("investmentSector", "뷰티")}</label>
-          <label>구독자 규모${tierSelect("investmentTier")}</label>
-          <label>성장성<select id="investmentGrowth"><option>전체</option><option>높음</option><option>중간</option><option>안정</option></select></label>
-          <label>플랫폼 유형${formatSelect("investmentFormat", "전체")}</label>
-          <button class="primary-button" type="button" data-run-search="investment">투자 대상 조회</button>
-        </form>
-        <section class="panel">
-          <div class="result-head"><h3>투자 검토 후보</h3><span class="status" id="resultCount"></span></div>
-          <div class="card-list" id="resultList"></div>
-        </section>
-      </section>
-    </div>
-  `;
-}
-
-function partnerTrade() {
-  pageTitle.textContent = "채널 매매";
-  return `
-    <div class="page-stack">
-      ${pageHead("매매 후보 채널 조회", "채널 유형, 카테고리, 구독자 규모 기반으로 인수 검토 후보를 조회합니다.")}
-      <section class="filter-layout">
-        <form class="panel form-grid filter-panel">
-          <label>채널 유형<select id="tradeType"><option>전체</option><option>개인 채널</option><option>브랜드 채널</option><option>운영 대행 가능</option></select></label>
-          <label>카테고리${categorySelect("tradeCategory", "전체")}</label>
-          <label>구독자 규모${tierSelect("tradeTier")}</label>
-          <button class="primary-button" type="button" data-run-search="trade">매매 후보 조회</button>
-        </form>
-        <section class="panel">
-          <div class="result-head"><h3>매매 후보 채널</h3><span class="status" id="resultCount"></span></div>
-          <div class="card-list" id="resultList"></div>
-        </section>
-      </section>
-    </div>
-  `;
-}
-
-function partnerSaved() {
-  pageTitle.textContent = "관심 채널";
-  const savedChannels = channels.filter((channel) => state.saved.includes(channel.id));
-  return `
-    <div class="page-stack">
-      ${pageHead("관심 채널", "광고, 투자, 매매 검토를 위해 저장한 채널입니다.")}
-      <section class="panel">
-        <div class="card-list">
-          ${savedChannels.map((item) => channelCard(item, "saved")).join("") || emptyBlock("저장된 관심 채널이 없습니다.")}
-        </div>
-      </section>
-    </div>
-  `;
-}
-
-function partnerMy() {
-  pageTitle.textContent = "MY";
-  return `
-    <div class="page-stack">
-      ${pageHead("파트너 계정", "광고, 투자, 매매 검토 권한과 알림을 관리합니다.")}
-      <section class="grid-three">
-        <article class="panel"><h3>계정 정보</h3><p>파트너 컴퍼니 · 브랜드/투자사 계정</p></article>
-        <article class="panel"><h3>관심 채널</h3><p>${state.saved.length}개 채널 저장됨</p></article>
-        <article class="panel"><h3>알림</h3><p>협의중 광고 1건, 투자 검토 1건</p></article>
-      </section>
-    </div>
-  `;
-}
-
-function statusSelect(id) {
-  return `
-    <select id="${id}" aria-label="상태 필터">
-      ${["전체", "진행중", "협의중", "완료"].map((item) => `<option ${state.status === item ? "selected" : ""}>${item}</option>`).join("")}
-    </select>
-  `;
-}
-
-function categorySelect(id, selected) {
-  return `<select id="${id}">${["전체", "뷰티", "게임", "IT", "여행", "먹방", "경제"].map((item) => `<option ${selected === item ? "selected" : ""}>${item}</option>`).join("")}</select>`;
-}
-
-function tierSelect(id) {
-  return `<select id="${id}"><option>전체</option><option>마이크로</option><option>미드</option><option>매크로</option><option>메가</option></select>`;
-}
-
-function formatSelect(id, selected) {
-  return `<select id="${id}">${["전체", "롱폼", "숏폼", "롱폼+숏폼"].map((item) => `<option ${selected === item ? "selected" : ""}>${item}</option>`).join("")}</select>`;
-}
-
-function offerRow(offer) {
-  return `
-    <div class="row-item">
-      <div><strong>${offer.brand}</strong><p>${offer.title} · 마감 ${offer.due}</p></div>
-      <div><span class="${statusClass(offer.status)}">${offer.status}</span><p>${krw(offer.fee)}</p></div>
-    </div>
-  `;
-}
-
-function simpleRow(label, value, status = "") {
-  return `<div class="row-item"><strong>${label}</strong><span class="${statusClass(status === "done" ? "완료" : status === "pending" ? "대기" : "진행중")}">${value}</span></div>`;
-}
-
-function textRow(label, text) {
-  return `<div class="row-item"><div><strong>${label}</strong><p>${text}</p></div></div>`;
-}
-
-function taskRow(task) {
-  return `
-    <div class="row-item">
-      <div><strong>${task.title}</strong><p>${task.channel} · ${task.type}</p></div>
-      <div><span class="${statusClass(task.status)}">${task.status}</span><p>${krw(task.amount)}</p></div>
-    </div>
-  `;
-}
-
-function taskTableRow(task) {
-  return `<div class="table-row"><strong>${task.title}</strong><span>${task.type}</span><span>${task.channel}</span><span>${krw(task.amount)}</span><span class="${statusClass(task.status)}">${task.status}</span></div>`;
-}
-
-function emptyMini(text) {
-  return `<div class="row-item"><p>${text}</p></div>`;
-}
-
-function emptyBlock(text) {
-  return `<div class="empty-state"><p>${text}</p></div>`;
-}
-
-function filteredPartnerTasks() {
-  if (state.status === "전체") return partnerTasks;
-  return partnerTasks.filter((task) => task.status === state.status);
-}
-
-function getAdResults() {
-  const category = document.querySelector("#adCategory")?.value || "전체";
-  const format = document.querySelector("#adFormat")?.value || "전체";
-  return channels
-    .filter((item) => category === "전체" || item.category === category)
-    .filter((item) => format === "전체" || item.format.includes(format))
-    .sort((a, b) => b.adFit - a.adFit);
-}
-
-function getInvestmentResults() {
-  const sector = document.querySelector("#investmentSector")?.value || "전체";
-  const tier = document.querySelector("#investmentTier")?.value || "전체";
-  const growth = document.querySelector("#investmentGrowth")?.value || "전체";
-  const format = document.querySelector("#investmentFormat")?.value || "전체";
-  return channels
-    .filter((item) => sector === "전체" || item.category === sector)
-    .filter((item) => tier === "전체" || item.tier === tier)
-    .filter((item) => growth === "전체" || item.growthLevel === growth)
-    .filter((item) => format === "전체" || item.format.includes(format))
-    .sort((a, b) => b.growth - a.growth);
-}
-
-function getTradeResults() {
-  const type = document.querySelector("#tradeType")?.value || "전체";
-  const category = document.querySelector("#tradeCategory")?.value || "전체";
-  const tier = document.querySelector("#tradeTier")?.value || "전체";
-  return channels
-    .filter((item) => type === "전체" || item.type === type)
-    .filter((item) => category === "전체" || item.category === category)
-    .filter((item) => tier === "전체" || item.tier === tier)
-    .sort((a, b) => b.stability - a.stability);
-}
-
-function channelCard(item, mode) {
-  return `
-    <article class="data-card">
-      <div class="data-card__head">
+    <section class="section">
+      <div class="section-header">
         <div>
-          <h4>${item.name}</h4>
-          <div class="chip-row">
-            <span class="tag">${item.category}</span>
-            <span class="tag">${item.tier}</span>
-            <span class="tag">${item.format}</span>
+          <p class="eyebrow">내 채널</p>
+          <h2>Glow Routine 분석</h2>
+          <p>뷰티 카테고리에서 브랜드 안정성과 광고 전환 가능성이 높은 채널로 분류됩니다.</p>
+        </div>
+      </div>
+      <div class="grid three">
+        ${metricCard("핵심 시청층", "20대 여성", "전체 시청자의 62%")}
+        ${metricCard("주요 포맷", "숏폼", "최근 30일 반응 우수")}
+        ${metricCard("브랜드 안전성", "높음", "논란 위험 낮음")}
+      </div>
+    </section>
+    <section class="section">
+      <h2>콘텐츠 성과</h2>
+      ${listMarkup(
+        [
+          { title: "겨울 장벽 크림 리뷰", view: "18.4만회", score: "광고 전환 높음" },
+          { title: "아침 스킨케어 루틴", view: "14.2만회", score: "저장률 높음" },
+          { title: "성분 비교 실험", view: "11.8만회", score: "댓글 품질 높음" },
+        ],
+        (item) => `
+          <div>
+            <h3>${item.title}</h3>
+            <p>${item.score}</p>
+          </div>
+          <strong>${item.view}</strong>
+          <span class="badge primary">추천</span>
+          <button class="secondary-button" type="button">분석</button>
+        `,
+      )}
+    </section>
+  `;
+}
+
+function creatorValuePage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">가치 분석</p>
+          <h2>채널 가치 추정</h2>
+          <p>조회수 성장성, 팬덤 점수, 광고 적합도, 안정성을 기준으로 산정한 데모 결과입니다.</p>
+        </div>
+      </div>
+      <div class="grid four">
+        ${metricCard("예상 매매가", "11.8억원", "동종 채널 대비 상위권")}
+        ${metricCard("팬덤 점수", "88점", "댓글과 재방문 기준")}
+        ${metricCard("조회 성장성", "91점", "숏폼 성장 우수")}
+        ${metricCard("수익성", "89점", "광고 단가 상승 가능")}
+      </div>
+    </section>
+  `;
+}
+
+function creatorOffersPage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>광고 제안함</h2>
+          <p>브랜드가 보낸 협업 제안을 조회하고 검토하는 화면입니다.</p>
+        </div>
+      </div>
+      ${listMarkup(
+        creatorOffers,
+        (item) => `
+          <div>
+            <h3>${item.brand}</h3>
+            <p>${item.campaign}</p>
+          </div>
+          <strong>${item.price}</strong>
+          <span class="badge">${item.status}</span>
+          <button class="primary-button" data-detail="offer:${item.brand}" type="button">제안 보기</button>
+        `,
+      )}
+    </section>
+  `;
+}
+
+function creatorMarketPage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>채널 마켓 등록</h2>
+          <p>매매 검토를 원하는 크리에이터가 채널 정보를 등록하는 조회형 데모 화면입니다.</p>
+        </div>
+      </div>
+      <div class="grid two">
+        ${infoCard("등록 상태", "비공개 검토 중", "파트너에게 공개되기 전 운영팀 검토 단계로 표시됩니다.")}
+        ${infoCard("희망 거래가", "12억원", "최근 매출과 성장성을 기준으로 한 희망 가격입니다.")}
+      </div>
+    </section>
+  `;
+}
+
+function partnerHomePage() {
+  return `
+    ${aiSearchPanel("partner-home")}
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">파트너 요약</p>
+          <h2>최근 광고 매칭과 투자 검토</h2>
+          <p>광고와 투자를 하나의 파트너 트랙에서 상태별로 확인합니다.</p>
+        </div>
+        ${statusSelect()}
+      </div>
+      <div class="grid two">
+        <div>
+          <h3>최근 광고 매칭</h3>
+          ${compactList(recentAds)}
+        </div>
+        <div>
+          <h3>최근 투자 검토</h3>
+          ${compactList(recentInvestments)}
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function partnerAiPage() {
+  return `
+    ${aiSearchPanel("partner-ai", true)}
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>최근 프롬프트</h2>
+          <p>파트너가 반복적으로 쓰는 검색 조건을 저장해 다시 실행할 수 있습니다.</p>
+        </div>
+      </div>
+      ${promptHistoryMarkup()}
+    </section>
+  `;
+}
+
+function partnerAdsPage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">광고 매칭</p>
+          <h2>브랜드 조건 기반 유튜버 추천</h2>
+          <p>제품명, 예산, 카테고리, 플랫폼 유형을 입력해 광고 후보를 조회합니다.</p>
+        </div>
+      </div>
+      ${structuredFilter("ads")}
+      <div id="structuredResults" class="result-grid">
+        ${channels.map((channel) => channelCard(channel, "ads")).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function partnerInvestmentPage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">투자 검토</p>
+          <h2>성장 채널 탐색</h2>
+          <p>섹터, 구독자 규모, 성장성, 플랫폼 유형을 기준으로 투자 후보를 검토합니다.</p>
+        </div>
+      </div>
+      ${structuredFilter("investment")}
+      <div id="structuredResults" class="result-grid">
+        ${rankChannels("investment").map((channel) => channelCard(channel, "investment")).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function partnerTradePage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">채널 매매</p>
+          <h2>매매 후보 채널 조회</h2>
+          <p>채널 유형, 카테고리, 구독자 규모를 기준으로 매매 가능 후보를 확인합니다.</p>
+        </div>
+      </div>
+      ${structuredFilter("trade")}
+      <div id="structuredResults" class="result-grid">
+        ${rankChannels("trade").map((channel) => channelCard(channel, "trade")).join("")}
+      </div>
+    </section>
+  `;
+}
+
+function savedPage() {
+  const savedChannels = channels.filter((channel) => state.saved.has(channel.id));
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>관심 채널</h2>
+          <p>광고, 투자, 매매 검토를 위해 저장한 채널입니다.</p>
+        </div>
+      </div>
+      ${
+        savedChannels.length
+          ? `<div class="result-grid">${savedChannels.map((channel) => channelCard(channel, "saved")).join("")}</div>`
+          : `<div class="empty">아직 저장한 채널이 없습니다. 파트너 검색 결과에서 관심 채널을 저장하세요.</div>`
+      }
+    </section>
+  `;
+}
+
+function myPage() {
+  return `
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <h2>계정 설정</h2>
+          <p>데모 웹 페이지에서는 실제 로그인, 결제, 외부 API 연결을 제공하지 않습니다.</p>
+        </div>
+      </div>
+      <div class="grid three">
+        ${infoCard("데이터 방식", "브라우저 내부 데이터", "모든 화면은 정적 데이터로만 동작합니다.")}
+        ${infoCard("외부 연동", "제외", "유튜브 API, DB, 결제, 실명 인증은 포함하지 않습니다.")}
+        ${infoCard("배포 방식", "GitHub Pages", "정적 파일만으로 배포 가능한 구조입니다.")}
+      </div>
+    </section>
+  `;
+}
+
+function aiSearchPanel(context, expanded = false) {
+  const query =
+    state.lastAiQuery ||
+    "예산 3천만원으로 20대 여성 스킨케어 브랜드에 맞는 숏폼 크리에이터 찾아줘";
+  const result = state.lastAiResult || runAiSearch(query, false);
+  return `
+    <section class="ai-panel">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">파트너 인공지능 검색</p>
+          <h2>문장으로 광고, 투자, 매매 후보를 바로 찾기</h2>
+          <p>예산, 카테고리, 플랫폼 유형, 성장성, 안정성 같은 조건을 자연어로 입력하면 후보 채널을 추천합니다.</p>
+        </div>
+        <span class="badge accent">주요 진입점</span>
+      </div>
+      <div class="prompt-layout">
+        <div class="prompt-box">
+          <textarea id="aiPrompt" aria-label="인공지능 검색 프롬프트">${query}</textarea>
+          <div class="prompt-actions">
+            <button class="primary-button" id="aiSearchButton" type="button">검색 실행</button>
+            <button class="secondary-button" id="aiClearButton" type="button">초기화</button>
+          </div>
+          <div class="chip-row" aria-label="추천 프롬프트">
+            ${promptSamples
+              .map((sample) => `<button class="chip" data-prompt="${escapeAttr(sample)}" type="button">${shortPrompt(sample)}</button>`)
+              .join("")}
           </div>
         </div>
-        <span class="${statusClass(item.status)}">${item.status}</span>
+        <div class="prompt-hint">
+          <strong>입력 예시</strong>
+          <ul>
+            <li>광고: 예산 2천만원, 숏폼, 뷰티, 광고 적합도 우선</li>
+            <li>투자: 성장성 높은 IT 채널, 팬덤 점수 우선</li>
+            <li>매매: 안정성 높은 경제 채널, 예상 매매가 비교</li>
+          </ul>
+        </div>
       </div>
-      <p>${item.desc}</p>
-      <div class="metric-grid">${cardMetrics(item, mode)}</div>
+      ${aiResultMarkup(result, expanded, context)}
+    </section>
+  `;
+}
+
+function aiResultMarkup(result, expanded, context) {
+  const visible = expanded ? result.channels : result.channels.slice(0, 3);
+  return `
+    <div class="ai-summary">
+      <span class="badge primary">검색 의도: ${result.intentLabel}</span>
+      <span class="badge">우선 기준: ${result.priorityLabel}</span>
+      <span class="badge">후보 ${result.channels.length}개</span>
+      <span class="badge">조건: ${result.conditionLabel}</span>
+    </div>
+    <div id="aiResults" class="result-grid" data-context="${context}">
+      ${visible.map((channel) => channelCard(channel, result.mode)).join("")}
+    </div>
+  `;
+}
+
+function runAiSearch(query, save = true) {
+  const normalized = query.replace(/\s+/g, " ").trim();
+  const mode = detectMode(normalized);
+  const category = categories.find((item) => item !== "전체" && normalized.includes(item));
+  const format = formats.find((item) => item !== "전체" && normalized.includes(item));
+  const budget = extractBudget(normalized);
+  const priority = detectPriority(normalized);
+
+  let result = channels.filter((channel) => {
+    const categoryMatch = !category || channel.category === category;
+    const formatMatch = !format || channel.format === format || channel.format === "롱폼+숏폼";
+    const budgetMatch = !budget || mode !== "ads" || channel.adPrice <= budget;
+    return categoryMatch && formatMatch && budgetMatch;
+  });
+
+  if (!result.length) {
+    result = channels.filter((channel) => !category || channel.category === category);
+  }
+
+  result = result
+    .map((channel) => ({ ...channel, aiScore: scoreChannel(channel, mode, priority) }))
+    .sort((a, b) => b.aiScore - a.aiScore);
+
+  const output = {
+    mode,
+    channels: result,
+    intentLabel: mode === "ads" ? "광고 매칭" : mode === "investment" ? "투자 검토" : "채널 매매",
+    priorityLabel: priority.label,
+    conditionLabel: [category || "전체 카테고리", format || "전체 플랫폼", budget ? `${formatMoney(budget)} 이하` : "예산 제한 없음"].join(" · "),
+  };
+
+  if (save && normalized) {
+    state.lastAiQuery = normalized;
+    state.lastAiResult = output;
+    state.promptHistory = [normalized, ...state.promptHistory.filter((item) => item !== normalized)].slice(0, 5);
+    persistState();
+  }
+
+  return output;
+}
+
+function detectMode(query) {
+  if (query.includes("매매") || query.includes("인수") || query.includes("매각")) return "trade";
+  if (query.includes("투자") || query.includes("성장") || query.includes("수익성")) return "investment";
+  return "ads";
+}
+
+function detectPriority(query) {
+  if (query.includes("성장")) return { key: "growth", label: "성장성" };
+  if (query.includes("팬덤")) return { key: "fandom", label: "팬덤 점수" };
+  if (query.includes("안정")) return { key: "stability", label: "채널 안정성" };
+  if (query.includes("수익")) return { key: "profit", label: "예상 수익성" };
+  if (query.includes("광고")) return { key: "fit", label: "광고 적합도" };
+  return { key: "fit", label: "종합 적합도" };
+}
+
+function extractBudget(query) {
+  const eokMatch = query.match(/(\d+)\s*억/);
+  if (eokMatch) return Number(eokMatch[1]) * 100000000;
+  const manMatch = query.match(/(\d+)\s*천?\s*만/);
+  if (manMatch) {
+    const value = Number(manMatch[1]);
+    return query.includes("천") ? value * 10000000 : value * 10000;
+  }
+  return null;
+}
+
+function scoreChannel(channel, mode, priority) {
+  const base =
+    mode === "ads"
+      ? channel.fit * 0.55 + channel.avgViews / 10000 + channel.fandom * 0.2
+      : mode === "investment"
+        ? channel.growth * 0.45 + channel.fandom * 0.25 + channel.profit * 0.3
+        : channel.stability * 0.4 + channel.growth * 0.25 + channel.fandom * 0.2 + channel.profit * 0.15;
+  return Math.round(base + channel[priority.key] * 0.25);
+}
+
+function structuredFilter(mode) {
+  const title = mode === "ads" ? "제품명" : mode === "investment" ? "투자 테마" : "희망 채널 유형";
+  const placeholder = mode === "ads" ? "예: 기능성 크림" : mode === "investment" ? "예: 고성장 숏폼 미디어" : "예: 안정형 경제 채널";
+  return `
+    <div class="toolbar" data-filter-mode="${mode}">
+      <div class="field">
+        <label>${title}</label>
+        <input id="filterKeyword" type="text" placeholder="${placeholder}" />
+      </div>
+      <div class="field">
+        <label>카테고리</label>
+        <select id="filterCategory">${categories.map((item) => `<option>${item}</option>`).join("")}</select>
+      </div>
+      <div class="field">
+        <label>플랫폼 유형</label>
+        <select id="filterFormat">${formats.map((item) => `<option>${item}</option>`).join("")}</select>
+      </div>
+      <div class="field">
+        <label>${mode === "ads" ? "광고 예산" : "구독자 규모"}</label>
+        <div class="range-row">
+          <input id="filterRange" type="range" min="10" max="100" value="60" />
+          <input id="filterMin" type="number" value="${mode === "ads" ? "1000" : "10"}" />
+          <input id="filterMax" type="number" value="${mode === "ads" ? "4000" : "100"}" />
+        </div>
+      </div>
+      <button class="primary-button" id="structuredSearch" type="button">후보 조회</button>
+    </div>
+  `;
+}
+
+function filterStructured(mode) {
+  const category = $("#filterCategory")?.value || "전체";
+  const format = $("#filterFormat")?.value || "전체";
+  const result = rankChannels(mode).filter((channel) => {
+    const categoryMatch = category === "전체" || channel.category === category;
+    const formatMatch = format === "전체" || channel.format === format || channel.format === "롱폼+숏폼";
+    return categoryMatch && formatMatch;
+  });
+  $("#structuredResults").innerHTML = result.length
+    ? result.map((channel) => channelCard(channel, mode)).join("")
+    : `<div class="empty">조건에 맞는 후보가 없습니다. 카테고리나 플랫폼 유형을 넓혀서 다시 조회하세요.</div>`;
+}
+
+function rankChannels(mode) {
+  const key = mode === "ads" ? "fit" : mode === "investment" ? "growth" : "stability";
+  return [...channels].sort((a, b) => b[key] - a[key]);
+}
+
+function channelCard(channel, mode) {
+  const score =
+    mode === "investment" ? channel.growth : mode === "trade" ? channel.stability : mode === "saved" ? channel.fit : channel.fit;
+  const saved = state.saved.has(channel.id);
+  const actionLabel = mode === "investment" ? "투자 검토" : mode === "trade" ? "매매 문의" : "광고 매칭 요청";
+  return `
+    <article class="card creator-card">
+      <div class="creator-head">
+        <div style="display:flex; gap:12px; align-items:center;">
+          <span class="avatar">${channel.name.slice(0, 1)}</span>
+          <div>
+            <h3>${channel.name}</h3>
+            <p>${channel.category} · ${channel.format}</p>
+          </div>
+        </div>
+        <span class="score">${score}</span>
+      </div>
+      <p>${channel.summary}</p>
+      <div class="chip-row">
+        ${channel.tags.map((tag) => `<span class="badge">${tag}</span>`).join("")}
+      </div>
+      <div class="metric-list">
+        <div class="metric-line"><span>평균 조회수</span><strong>${formatNumber(channel.avgViews)}회</strong></div>
+        <div class="metric-line"><span>구독자 수</span><strong>${formatNumber(channel.subscribers)}명</strong></div>
+        ${mode === "investment" ? `<div class="metric-line"><span>예상 수익성</span><strong>${channel.profit}점</strong></div>` : ""}
+        ${mode === "trade" ? `<div class="metric-line"><span>예상 매매가</span><strong>${formatMoney(channel.salePrice)}</strong></div>` : ""}
+        ${mode !== "trade" ? `<div class="metric-line"><span>예상 광고 단가</span><strong>${formatMoney(channel.adPrice)}</strong></div>` : ""}
+        <div class="metric-line"><span>팬덤 점수</span><strong>${channel.fandom}점</strong></div>
+      </div>
       <div class="button-row">
-        <button class="primary-button" type="button" data-request="${mode}" data-channel="${item.id}">${requestLabel(mode)}</button>
-        <button class="ghost-button" type="button" data-detail="${item.id}" data-mode="${mode}">상세 보기</button>
-        <button class="ghost-button" type="button" data-save="${item.id}">${state.saved.includes(item.id) ? "저장됨" : "관심 저장"}</button>
+        <button class="primary-button" data-request="${channel.id}:${mode}" type="button">${actionLabel}</button>
+        <button class="secondary-button" data-detail="channel:${channel.id}:${mode}" type="button">상세</button>
+        <button class="ghost-button" data-save="${channel.id}" type="button">${saved ? "저장 해제" : "관심 저장"}</button>
       </div>
     </article>
   `;
 }
 
-function cardMetrics(item, mode) {
-  if (mode === "ad") {
-    return [
-      metric("평균 조회수", count(item.avgViews)),
-      metric("구독자 수", count(item.subscribers)),
-      metric("광고 적합도", `${item.adFit}%`),
-      metric("예상 광고 단가", feeRange(item)),
-    ].join("");
-  }
-  if (mode === "investment") {
-    return [
-      metric("성장성", item.growth),
-      metric("팬덤 점수", item.fandom),
-      metric("광고 적합도", `${item.adFit}%`),
-      metric("예상 수익성", krw(item.expectedRevenue)),
-    ].join("");
-  }
-  return [
-    metric("예상 매매가", saleRange(item)),
-    metric("채널 안정성", item.stability),
-    metric("조회수 성장성", item.viewGrowth),
-    metric("팬덤 점수", item.fandom),
-  ].join("");
+function metricCard(label, value, desc) {
+  return `
+    <article class="card metric-card">
+      <span class="eyebrow">${label}</span>
+      <strong>${value}</strong>
+      <p>${desc}</p>
+    </article>
+  `;
 }
 
-function requestLabel(mode) {
-  if (mode === "ad") return "광고 매칭 요청";
-  if (mode === "investment") return "투자 검토 등록";
-  if (mode === "trade") return "매매 검토 요청";
-  return "작업 요청";
+function infoCard(title, value, desc) {
+  return `
+    <article class="card">
+      <span class="eyebrow">${title}</span>
+      <h3>${value}</h3>
+      <p>${desc}</p>
+    </article>
+  `;
 }
 
-function renderResults(mode) {
-  const list = mode === "ad" ? getAdResults() : mode === "investment" ? getInvestmentResults() : getTradeResults();
-  document.querySelector("#resultCount").textContent = `${list.length}건`;
-  document.querySelector("#resultList").innerHTML = list.map((item) => channelCard(item, mode)).join("") || emptyBlock("조건에 맞는 채널이 없습니다.");
+function listMarkup(items, renderer) {
+  return `<div class="list">${items.map((item) => `<article class="list-item">${renderer(item)}</article>`).join("")}</div>`;
 }
 
-function openChannelDetail(id, mode) {
-  const item = channels.find((channel) => channel.id === id);
-  if (!item) return;
-  document.querySelector("#modalEyebrow").textContent = requestLabel(mode);
-  document.querySelector("#modalTitle").textContent = item.name;
-  document.querySelector("#modalBody").innerHTML = `
-    <div class="page-stack">
-      <p>${item.desc}</p>
-      <div class="metric-grid">${cardMetrics(item, mode)}</div>
-      <section class="panel" style="box-shadow:none">
-        <h3>검토 메모</h3>
-        <p>위험도는 ${item.risk}이며, ${item.category} 카테고리에서 ${item.growthLevel} 성장성을 보입니다. 파트너 조건에 따라 광고, 투자, 매매 검토로 확장할 수 있습니다.</p>
-      </section>
-      <div class="button-row">
-        <button class="primary-button" type="button" data-request="${mode}" data-channel="${item.id}">${requestLabel(mode)}</button>
-        <button class="ghost-button" type="button" data-save="${item.id}">관심 저장</button>
+function compactList(items) {
+  const filtered = state.homeStatus === "전체" ? items : items.filter((item) => item.status === state.homeStatus);
+  if (!filtered.length) return `<div class="empty">선택한 상태의 항목이 없습니다.</div>`;
+  return listMarkup(
+    filtered,
+    (item) => `
+      <div>
+        <h3>${item.brand || item.investor}</h3>
+        <p>${item.target} · ${item.date}</p>
       </div>
+      <strong>${item.budget || item.amount}</strong>
+      <span class="badge">${item.status}</span>
+      <button class="secondary-button" data-detail="activity:${item.target}" type="button">보기</button>
+    `,
+  );
+}
+
+function statusSelect() {
+  return `
+    <div class="field">
+      <label for="homeStatus">상태 필터</label>
+      <select id="homeStatus">
+        ${statuses.map((status) => `<option ${state.homeStatus === status ? "selected" : ""}>${status}</option>`).join("")}
+      </select>
     </div>
   `;
-  modal.showModal();
 }
 
-function renderPage() {
-  parseRoute();
-  renderShell();
-  const pageMap = {
-    creator: {
-      home: creatorHome,
-      channel: creatorChannel,
-      value: creatorValue,
-      offers: creatorOffers,
-      market: creatorMarket,
-      my: creatorMy,
-    },
-    partner: {
-      home: partnerHome,
-      ad: partnerAd,
-      investment: partnerInvestment,
-      trade: partnerTrade,
-      saved: partnerSaved,
-      my: partnerMy,
-    },
-  };
-  const renderer = pageMap[state.track][state.page] || pageMap[state.track].home;
-  content.innerHTML = renderer();
-  content.focus({ preventScroll: true });
-  bindPage();
+function promptHistoryMarkup() {
+  if (!state.promptHistory.length) return `<div class="empty">아직 실행한 프롬프트가 없습니다.</div>`;
+  return listMarkup(
+    state.promptHistory.map((prompt) => ({ prompt })),
+    (item) => `
+      <div>
+        <h3>${item.prompt}</h3>
+        <p>저장된 검색 조건</p>
+      </div>
+      <span class="badge primary">프롬프트</span>
+      <span class="badge">재실행 가능</span>
+      <button class="secondary-button" data-prompt="${escapeAttr(item.prompt)}" type="button">다시 검색</button>
+    `,
+  );
 }
 
-function bindPage() {
-  document.querySelector("#partnerStatus")?.addEventListener("change", (event) => {
-    state.status = event.target.value;
-    renderPage();
+function shortPrompt(prompt) {
+  if (prompt.includes("예산")) return "광고 후보 찾기";
+  if (prompt.includes("투자")) return "투자 후보 찾기";
+  if (prompt.includes("매매")) return "매매 후보 찾기";
+  return "게임 캠페인 찾기";
+}
+
+function escapeAttr(value) {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+function openDetail(token) {
+  const [type, id, mode] = token.split(":");
+  let html = "";
+  if (type === "channel") {
+    const channel = channels.find((item) => item.id === id);
+    html = `
+      <div class="modal-content">
+        <p class="eyebrow">상세 검토</p>
+        <h2 id="detailTitle">${channel.name}</h2>
+        <p>${channel.summary}</p>
+        <div class="grid two">
+          ${metricCard("광고 적합도", `${channel.fit}점`, "브랜드 협업 기준")}
+          ${metricCard("성장성", `${channel.growth}점`, "최근 성과 기준")}
+          ${metricCard("팬덤 점수", `${channel.fandom}점`, "댓글과 재방문 기준")}
+          ${metricCard("예상 매매가", formatMoney(channel.salePrice), "조회형 산정값")}
+        </div>
+        <div class="button-row" style="margin-top:16px;">
+          <button class="primary-button" data-request="${channel.id}:${mode}" type="button">협업 요청 보내기</button>
+          <button class="secondary-button" data-save="${channel.id}" type="button">관심 채널 저장</button>
+        </div>
+      </div>
+    `;
+  } else {
+    html = `
+      <div class="modal-content">
+        <p class="eyebrow">진행 상세</p>
+        <h2 id="detailTitle">검토 항목</h2>
+        <p>실제 계약, 결제, 메시지 발송 없이 사용 흐름만 보여주는 데모 상세 화면입니다.</p>
+      </div>
+    `;
+  }
+  $("#modalBody").innerHTML = html;
+  $("#detailModal").hidden = false;
+}
+
+function closeModal() {
+  $("#detailModal").hidden = true;
+}
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("is-visible");
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove("is-visible"), 1800);
+}
+
+function bindPageEvents() {
+  $("#sideNav").querySelectorAll("[data-page]").forEach((button) => {
+    button.addEventListener("click", () => setHash(state.track, button.dataset.page));
   });
 
-  document.querySelector("#offerStatus")?.addEventListener("change", (event) => {
-    const selected = event.target.value;
-    const list = selected === "전체" ? offers : offers.filter((offer) => offer.status === selected);
-    document.querySelector("#offerList").innerHTML = list.map(offerRow).join("") || emptyBlock("조건에 맞는 제안이 없습니다.");
-  });
-  if (document.querySelector("#offerList")) {
-    document.querySelector("#offerList").innerHTML = offers.map(offerRow).join("");
+  const homeStatus = $("#homeStatus");
+  if (homeStatus) {
+    homeStatus.addEventListener("change", () => {
+      state.homeStatus = homeStatus.value;
+      renderPage();
+    });
   }
 
-  const budget = document.querySelector("#adBudget");
-  budget?.addEventListener("input", () => {
-    document.querySelector("#adBudgetText").value = `${Number(budget.value).toLocaleString("ko-KR")}만원`;
-  });
+  const aiButton = $("#aiSearchButton");
+  if (aiButton) {
+    aiButton.addEventListener("click", () => {
+      const prompt = $("#aiPrompt").value;
+      state.lastAiResult = runAiSearch(prompt, true);
+      renderPage();
+      showToast("인공지능 검색 결과를 갱신했습니다.");
+    });
+  }
 
-  document.querySelectorAll("[data-run-search]").forEach((button) => {
+  const clearButton = $("#aiClearButton");
+  if (clearButton) {
+    clearButton.addEventListener("click", () => {
+      state.lastAiQuery = "";
+      state.lastAiResult = null;
+      renderPage();
+    });
+  }
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
     button.addEventListener("click", () => {
-      renderResults(button.dataset.runSearch);
-      showToast("조건에 맞는 채널을 다시 조회했습니다.");
+      state.lastAiQuery = button.dataset.prompt;
+      state.lastAiResult = runAiSearch(button.dataset.prompt, true);
+      if (state.track !== "partner" || state.page !== "ai") setHash("partner", "ai");
+      else renderPage();
     });
   });
 
-  if (state.page === "ad") renderResults("ad");
-  if (state.page === "investment") renderResults("investment");
-  if (state.page === "trade") renderResults("trade");
+  const structuredSearch = $("#structuredSearch");
+  if (structuredSearch) {
+    structuredSearch.addEventListener("click", () => {
+      const mode = document.querySelector("[data-filter-mode]")?.dataset.filterMode || "ads";
+      filterStructured(mode);
+      showToast("조건에 맞는 후보를 조회했습니다.");
+    });
+  }
+
+  document.querySelectorAll("[data-save]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.save;
+      if (state.saved.has(id)) {
+        state.saved.delete(id);
+        showToast("관심 채널에서 해제했습니다.");
+      } else {
+        state.saved.add(id);
+        showToast("관심 채널에 저장했습니다.");
+      }
+      persistState();
+      renderPage();
+    });
+  });
+
+  document.querySelectorAll("[data-detail]").forEach((button) => {
+    button.addEventListener("click", () => openDetail(button.dataset.detail));
+  });
+
+  document.querySelectorAll("[data-request]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const [id, mode] = button.dataset.request.split(":");
+      const channel = channels.find((item) => item.id === id);
+      const label = mode === "investment" ? "투자 검토 요청" : mode === "trade" ? "매매 문의" : "광고 매칭 요청";
+      showToast(`${channel.name}에 ${label}을 보낸 흐름으로 표시했습니다.`);
+    });
+  });
 }
 
-document.querySelectorAll("[data-track-switch]").forEach((button) => {
-  button.addEventListener("click", () => setTrack(button.dataset.trackSwitch));
+document.querySelectorAll(".track-button").forEach((button) => {
+  button.addEventListener("click", () => setHash(button.dataset.track, "home"));
 });
 
-document.querySelector("[data-mobile-menu]").addEventListener("click", () => {
-  document.querySelector(".sidebar").classList.toggle("open");
+$("#primaryAction").addEventListener("click", () => {
+  if (state.track === "partner") setHash("partner", "ai");
+  else setHash("creator", "offers");
 });
 
-document.querySelector("[data-open-search]").addEventListener("click", () => {
-  if (state.track === "partner") routeTo("partner", "ad");
-  else routeTo("creator", "channel");
-});
-
-document.querySelector("[data-open-action]").addEventListener("click", () => {
-  if (state.track === "partner") routeTo("partner", "investment");
-  else routeTo("creator", "market");
-});
-
-document.querySelector("[data-close-modal]").addEventListener("click", () => modal.close());
-
-document.addEventListener("click", (event) => {
-  const detail = event.target.closest("[data-detail]");
-  if (detail) {
-    openChannelDetail(detail.dataset.detail, detail.dataset.mode);
-    return;
-  }
-
-  const save = event.target.closest("[data-save]");
-  if (save) {
-    const id = save.dataset.save;
-    state.saved = state.saved.includes(id) ? state.saved.filter((item) => item !== id) : [...state.saved, id];
-    localStorage.setItem("youchi-web2-saved", JSON.stringify(state.saved));
-    showToast(state.saved.includes(id) ? "관심 채널에 저장했습니다." : "관심 채널에서 제거했습니다.");
-    renderPage();
-    return;
-  }
-
-  const request = event.target.closest("[data-request]");
-  if (request) {
-    const channel = channels.find((item) => item.id === request.dataset.channel);
-    const label = requestLabel(request.dataset.request);
-    showToast(`${channel?.name || "선택 채널"}에 ${label}을 보냈습니다.`);
-    return;
-  }
-
-  const demo = event.target.closest("[data-demo-action]");
-  if (demo) {
-    showToast("입력 내용이 저장된 것처럼 처리했습니다.");
+$("#globalSearch").addEventListener("input", (event) => {
+  const value = event.target.value.trim();
+  if (!value) return;
+  const found = channels.find((channel) => channel.name.includes(value) || channel.category.includes(value));
+  if (found && state.track === "partner") {
+    state.lastAiQuery = `${value} 관련 광고 투자 매매 후보 찾아줘`;
+    state.lastAiResult = runAiSearch(state.lastAiQuery, true);
   }
 });
 
-window.addEventListener("hashchange", renderPage);
-renderPage();
+$("#modalClose").addEventListener("click", closeModal);
+$("#detailModal").addEventListener("click", (event) => {
+  if (event.target.id === "detailModal") closeModal();
+});
+
+window.addEventListener("hashchange", render);
+
+loadState();
+if (!location.hash) setHash("creator", "home");
+else render();
