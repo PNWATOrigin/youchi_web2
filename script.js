@@ -194,6 +194,204 @@ function formatMoney(value) {
   return `${Math.round(value / 10000).toLocaleString("ko-KR")}만원`;
 }
 
+function channelCiv(channel) {
+  return channel.civ ?? Math.round(channel.fit * 0.34 + channel.growth * 0.24 + channel.fandom * 0.22 + channel.stability * 0.2);
+}
+
+function channelBrandSafety(channel) {
+  return channel.brandSafety ?? channel.stability;
+}
+
+function channelRoas(channel) {
+  return channel.roas ?? Math.round((channel.fit * 0.7 + channel.profit * 0.9 + channel.fandom * 0.35) * 10) / 10;
+}
+
+function channelMonthlyViews(channel) {
+  return channel.monthlyViews ?? Math.round(channel.avgViews * 8.7);
+}
+
+function brandFit(channel) {
+  return Math.round((channel.fit + channel.growth + channelBrandSafety(channel) + channelCiv(channel)) / 4);
+}
+
+function marketScore(channel) {
+  return Math.round(
+    channelCiv(channel) * 0.28 +
+      channel.growth * 0.22 +
+      channel.fandom * 0.18 +
+      channelBrandSafety(channel) * 0.17 +
+      channelRoas(channel) * 0.15,
+  );
+}
+
+function channelHistory(channel) {
+  const seed = channel.name.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const baseCiv = channelCiv(channel);
+  const baseViews = channelMonthlyViews(channel);
+  return [5, 4, 3, 2, 1, 0].map((offset) => {
+    const wave = ((seed + offset * 13) % 9) - 4;
+    const growthFactor = (5 - offset) * channel.growth * 0.003;
+    return {
+      month: `${6 - offset}월`,
+      civ: Math.max(40, Math.min(98, Math.round(baseCiv - offset * 1.7 + wave * 0.55))),
+      fandom: Math.max(35, Math.min(98, Math.round(channel.fandom - offset * 1.15 + wave * 0.5))),
+      growth: Math.max(35, Math.min(98, Math.round(channel.growth - offset * 1.35 + wave * 0.45))),
+      subscribers: Math.round(channel.subscribers * (1 - offset * 0.019 + growthFactor)),
+      views: Math.round(baseViews * (1 - offset * 0.024 + growthFactor)),
+      fit: Math.max(35, Math.min(98, Math.round(channel.fit - offset * 1.1 + wave * 0.4))),
+    };
+  });
+}
+
+function sparkline(points, key, color = "var(--primary)") {
+  const values = points.map((point) => point[key]);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = Math.max(1, max - min);
+  const step = values.length > 1 ? 290 / (values.length - 1) : 0;
+  const pairs = values.map((value, index) => {
+    const x = 14 + index * step;
+    const y = 106 - ((value - min) / range) * 78;
+    return { x, y, value, point: points[index] };
+  });
+  const coords = pairs.map((point) => `${point.x},${point.y}`).join(" ");
+  return `<svg class="line-chart" viewBox="0 0 320 126" role="img" aria-label="${key} 추세">
+    <polyline class="line-chart__grid" points="14,106 304,106"></polyline>
+    <polyline class="line-chart__grid" points="14,67 304,67"></polyline>
+    <polyline class="line-chart__grid" points="14,28 304,28"></polyline>
+    <polyline class="line-chart__line" style="--line:${color}" points="${coords}"></polyline>
+    ${pairs.map((item) => `<circle cx="${item.x}" cy="${item.y}" r="4"><title>${item.point.month} ${formatNumber(item.value)}</title></circle>`).join("")}
+  </svg>`;
+}
+
+function scorePill(label, value) {
+  return `<span class="score-pill"><b>${label}</b>${value}</span>`;
+}
+
+function scoreBoard(channel) {
+  return `<div class="latest-score-board">
+    ${scorePill("CIV", channelCiv(channel))}
+    ${scorePill("팬덤", channel.fandom)}
+    ${scorePill("성장", channel.growth)}
+    ${scorePill("광고핏", channel.fit)}
+    ${scorePill("안전성", channelBrandSafety(channel))}
+    ${scorePill("ROAS", `${channelRoas(channel)}%`)}
+  </div>`;
+}
+
+function trendCard(channel, title = "CIV / 팬덤 추세") {
+  const history = channelHistory(channel);
+  return `<section class="chart-card">
+    <div class="section-header compact">
+      <div>
+        <h3>${title}</h3>
+        <p>${channel.name} · 최근 6개월</p>
+      </div>
+    </div>
+    ${sparkline(history, "civ", "var(--primary)")}
+    ${sparkline(history, "fandom", "#64748b")}
+    <div class="chart-legend"><span>CIV</span><span>팬덤</span></div>
+  </section>`;
+}
+
+function signalBoard(channel) {
+  const history = channelHistory(channel);
+  const first = history[0];
+  const last = history.at(-1);
+  const subGrowth = ((last.subscribers / first.subscribers - 1) * 100).toFixed(1);
+  const viewGrowth = ((last.views / first.views - 1) * 100).toFixed(1);
+  return `<section class="section signal-board">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">CIV 분석</p>
+        <h2>${channel.name} 핵심 지표</h2>
+        <p>1번 버전의 점수 진단처럼 CIV, 팬덤, 성장성, 광고 적합도, 안전성을 함께 비교합니다.</p>
+      </div>
+      <div class="score-ring">${channelCiv(channel)}</div>
+    </div>
+    ${scoreBoard(channel)}
+    <div class="detail-layout">
+      ${trendCard(channel)}
+      <section class="chart-card">
+        <div class="section-header compact">
+          <div>
+            <h3>구독자·월조회 추세</h3>
+            <p>구독자 ${subGrowth}% · 월조회 ${viewGrowth}%</p>
+          </div>
+        </div>
+        ${sparkline(history, "subscribers", "#2563eb")}
+        ${sparkline(history, "views", "#f59e0b")}
+        <div class="chart-legend"><span>구독자</span><span>월조회</span></div>
+      </section>
+    </div>
+  </section>`;
+}
+
+function denseScoreTable(rows, mode = "ads") {
+  const label = mode === "investment" ? "투자 점수" : mode === "trade" ? "마켓 점수" : "매칭 점수";
+  return `<div class="dense-table-wrap">
+    <table class="dense-table">
+      <thead>
+        <tr>
+          <th>#</th><th>채널</th><th>카테고리</th><th>CIV</th><th>성장</th><th>팬덤</th><th>광고핏</th><th>안전성</th><th>ROAS</th><th>${label}</th><th>월조회</th><th>가치</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((channel, index) => `<tr>
+          <td>${index + 1}</td>
+          <td><strong>${channel.name}</strong><span>${formatNumber(channel.subscribers)}명 · ${channel.format}</span></td>
+          <td>${channel.category}</td>
+          <td>${channelCiv(channel)}</td>
+          <td>${channel.growth}</td>
+          <td>${channel.fandom}</td>
+          <td>${channel.fit}</td>
+          <td>${channelBrandSafety(channel)}</td>
+          <td>${channelRoas(channel)}%</td>
+          <td><b>${mode === "trade" ? marketScore(channel) : mode === "investment" ? channel.growth : brandFit(channel)}</b></td>
+          <td>${formatNumber(channelMonthlyViews(channel))}</td>
+          <td>${formatMoney(channel.salePrice)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function comparisonBoard(left = channels[0], right = channels[1]) {
+  const rows = [
+    ["CIV 점수", channelCiv(left), channelCiv(right), (value) => value],
+    ["팬덤 점수", left.fandom, right.fandom, (value) => value],
+    ["성장성", left.growth, right.growth, (value) => value],
+    ["광고 적합도", left.fit, right.fit, (value) => value],
+    ["브랜드 안전성", channelBrandSafety(left), channelBrandSafety(right), (value) => value],
+    ["예상 ROAS", channelRoas(left), channelRoas(right), (value) => `${value}%`],
+    ["예상 매매가", left.salePrice, right.salePrice, formatMoney],
+  ];
+  const hoverChart = (label, leftValue, rightValue, format) => {
+    const high = Math.max(Number(leftValue), Number(rightValue));
+    const scale = (value) => Math.max(54, (Number(value) / Math.max(high, 1)) * 100);
+    const winner = Number(leftValue) === Number(rightValue) ? "동률" : Number(leftValue) > Number(rightValue) ? left.name : right.name;
+    const delta = Math.abs(Number(leftValue) - Number(rightValue));
+    return `<div class="comparison-hover-chart" role="tooltip">
+      <div class="mini-compare-head"><strong>${label} 비교</strong><span>${winner}${winner === "동률" ? "" : ` +${format(delta)}`}</span></div>
+      <div class="mini-bar-row"><span>${left.name}</span><i style="--bar:${scale(leftValue)}%"><em>${format(leftValue)}</em></i></div>
+      <div class="mini-bar-row"><span>${right.name}</span><i class="alt" style="--bar:${scale(rightValue)}%"><em>${format(rightValue)}</em></i></div>
+    </div>`;
+  };
+  return `<section class="section">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">채널 비교</p>
+        <h2>매매 후보 hover 비교</h2>
+        <p>행 위에 마우스를 올리면 두 후보의 지표 차이가 막대 그래프로 표시됩니다.</p>
+      </div>
+    </div>
+    <div class="comparison-board">
+      <div class="comparison-head"><div><strong>${left.name}</strong><span>${left.category}</span></div><b>VS</b><div><strong>${right.name}</strong><span>${right.category}</span></div></div>
+      ${rows.map(([label, a, b, format]) => `<div class="comparison-row" tabindex="0"><span>${label}</span><strong>${format(a)}</strong><strong>${format(b)}</strong>${hoverChart(label, a, b, format)}</div>`).join("")}
+    </div>
+  </section>`;
+}
+
 function $(selector) {
   return document.querySelector(selector);
 }
@@ -283,6 +481,7 @@ function creatorHomePage() {
         ${metricCard("예상 채널 가치", "11.8억원", "거래 후보 산정 기준")}
       </div>
     </section>
+    ${signalBoard(channels[0])}
     <section class="section">
       <div class="section-header">
         <div>
@@ -322,6 +521,7 @@ function creatorChannelPage() {
         ${metricCard("브랜드 안전성", "높음", "논란 위험 낮음")}
       </div>
     </section>
+    ${signalBoard(channels[0])}
     <section class="section">
       <h2>콘텐츠 성과</h2>
       ${listMarkup(
@@ -361,6 +561,7 @@ function creatorValuePage() {
         ${metricCard("수익성", "89점", "광고 단가 상승 가능")}
       </div>
     </section>
+    ${signalBoard(channels[0])}
   `;
 }
 
@@ -409,6 +610,7 @@ function creatorMarketPage() {
 function partnerHomePage() {
   return `
     ${aiSearchPanel("partner-home")}
+    ${signalBoard(channels[1])}
     <section class="section">
       <div class="section-header">
         <div>
@@ -429,12 +631,33 @@ function partnerHomePage() {
         </div>
       </div>
     </section>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">파트너 점수표</p>
+          <h2>CIV 기반 추천 후보 랭킹</h2>
+          <p>광고, 투자, 매매 검토에 필요한 CIV, 팬덤, 성장성, 광고핏, 안전성, ROAS를 한 번에 비교합니다.</p>
+        </div>
+      </div>
+      ${denseScoreTable(channels.slice(0, 6), "ads")}
+    </section>
   `;
 }
 
 function partnerAiPage() {
+  const result = state.lastAiResult || runAiSearch(state.lastAiQuery || promptSamples[0], false);
   return `
     ${aiSearchPanel("partner-ai", true)}
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">AI 추천 점수표</p>
+          <h2>프롬프트 결과 상세 비교</h2>
+          <p>검색 결과를 카드뿐 아니라 점수표로 같이 보여 광고 적합도와 투자 지표를 빠르게 비교합니다.</p>
+        </div>
+      </div>
+      ${denseScoreTable(result.channels, result.mode)}
+    </section>
     <section class="section">
       <div class="section-header">
         <div>
@@ -462,6 +685,16 @@ function partnerAdsPage() {
         ${channels.map((channel) => channelCard(channel, "ads")).join("")}
       </div>
     </section>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">광고 점수표</p>
+          <h2>광고 후보 세부 점수</h2>
+          <p>카드에서 놓치는 CIV, 팬덤, 안전성, ROAS를 촘촘하게 비교합니다.</p>
+        </div>
+      </div>
+      ${denseScoreTable(rankChannels("ads"), "ads")}
+    </section>
   `;
 }
 
@@ -480,6 +713,16 @@ function partnerInvestmentPage() {
         ${rankChannels("investment").map((channel) => channelCard(channel, "investment")).join("")}
       </div>
     </section>
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">투자 검토 점수표</p>
+          <h2>성장성과 팬덤 기반 투자 후보 비교</h2>
+          <p>성장성, 팬덤 점수, 광고 적합도, 예상 수익성을 표 형태로 검토합니다.</p>
+        </div>
+      </div>
+      ${denseScoreTable(rankChannels("investment"), "investment")}
+    </section>
   `;
 }
 
@@ -497,6 +740,17 @@ function partnerTradePage() {
       <div id="structuredResults" class="result-grid">
         ${rankChannels("trade").map((channel) => channelCard(channel, "trade")).join("")}
       </div>
+    </section>
+    ${comparisonBoard(rankChannels("trade")[0], rankChannels("trade")[1])}
+    <section class="section">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">매매 점수표</p>
+          <h2>채널 매매 후보 상세 랭킹</h2>
+          <p>예상 매매가, 안정성, 조회수 성장성, 팬덤 점수를 함께 비교합니다.</p>
+        </div>
+      </div>
+      ${denseScoreTable(rankChannels("trade"), "trade")}
     </section>
   `;
 }
@@ -741,9 +995,15 @@ function channelCard(channel, mode) {
       <div class="chip-row">
         ${channel.tags.map((tag) => `<span class="badge">${tag}</span>`).join("")}
       </div>
+      ${scoreBoard(channel)}
+      <div class="mini-trend">
+        ${sparkline(channelHistory(channel), mode === "investment" ? "growth" : "civ", mode === "trade" ? "#f59e0b" : "var(--primary)")}
+      </div>
       <div class="metric-list">
+        <div class="metric-line"><span>CIV 점수</span><strong>${channelCiv(channel)}점</strong></div>
         <div class="metric-line"><span>평균 조회수</span><strong>${formatNumber(channel.avgViews)}회</strong></div>
         <div class="metric-line"><span>구독자 수</span><strong>${formatNumber(channel.subscribers)}명</strong></div>
+        <div class="metric-line"><span>브랜드 안전성</span><strong>${channelBrandSafety(channel)}점</strong></div>
         ${mode === "investment" ? `<div class="metric-line"><span>예상 수익성</span><strong>${channel.profit}점</strong></div>` : ""}
         ${mode === "trade" ? `<div class="metric-line"><span>예상 매매가</span><strong>${formatMoney(channel.salePrice)}</strong></div>` : ""}
         ${mode !== "trade" ? `<div class="metric-line"><span>예상 광고 단가</span><strong>${formatMoney(channel.adPrice)}</strong></div>` : ""}
@@ -852,6 +1112,20 @@ function openDetail(token) {
           ${metricCard("성장성", `${channel.growth}점`, "최근 성과 기준")}
           ${metricCard("팬덤 점수", `${channel.fandom}점`, "댓글과 재방문 기준")}
           ${metricCard("예상 매매가", formatMoney(channel.salePrice), "조회형 산정값")}
+        </div>
+        ${scoreBoard(channel)}
+        <div class="detail-layout">
+          ${trendCard(channel, "최근 6개월 CIV / 팬덤")}
+          <section class="chart-card">
+            <div class="section-header compact">
+              <div>
+                <h3>광고 적합도 추세</h3>
+                <p>최근 콘텐츠 기준 점수 변화</p>
+              </div>
+            </div>
+            ${sparkline(channelHistory(channel), "fit", "#f59e0b")}
+            <div class="chart-legend"><span>광고 적합도</span></div>
+          </section>
         </div>
         <div class="button-row" style="margin-top:16px;">
           <button class="primary-button" data-request="${channel.id}:${mode}" type="button">협업 요청 보내기</button>
