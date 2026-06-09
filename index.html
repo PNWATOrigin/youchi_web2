@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>YOUCHI</title>
+    <meta
+      name="description"
+      content="크리에이터와 파트너가 채널 가치, 광고 매칭, 투자 검토, 채널 매매를 관리하는 YOUCHI 웹 데모"
+    />
+    <meta name="theme-color" content="#5966ff" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app" data-track="creator">
+      <aside class="sidebar">
+        <a class="logo" href="#/creator/home" aria-label="YOUCHI 홈">YOUCHI</a>
+
+        <div class="track-switch" aria-label="사용자 유형">
+          <button class="active" type="button" data-track-switch="creator">크리에이터</button>
+          <button type="button" data-track-switch="partner">파트너</button>
+        </div>
+
+        <nav class="side-nav" id="sideNav" aria-label="주요 메뉴"></nav>
+
+        <div class="account-card">
+          <div class="avatar">Y</div>
+          <div>
+            <strong id="accountName">글로우 루틴</strong>
+            <span id="accountRole">크리에이터 계정</span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="main">
+        <header class="topbar">
+          <button class="icon-button mobile-menu" type="button" data-mobile-menu aria-label="메뉴 열기">
+            ☰
+          </button>
+          <div>
+            <p class="eyebrow" id="pageEyebrow">Creator Workspace</p>
+            <h1 id="pageTitle">홈</h1>
+          </div>
+          <div class="top-actions">
+            <button class="ghost-button" type="button" data-open-search>채널 검색</button>
+            <button class="primary-button" type="button" data-open-action>새 작업</button>
+          </div>
+        </header>
+
+        <main class="content" id="appContent" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <dialog class="modal" id="detailModal">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow" id="modalEyebrow">상세 정보</p>
+          <h2 id="modalTitle">상세</h2>
+        </div>
+        <button class="icon-button" type="button" data-close-modal aria-label="닫기">×</button>
+      </div>
+      <div id="modalBody"></div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
